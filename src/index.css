@@ -1,0 +1,239 @@
+:root {
+  --cell: 3.4rem;
+  --label: 2.4rem;
+  --ink: #04202f;
+  --muted: #17506f;
+  --line: #000;
+  --frame: #0a6aa8;
+  --card: rgba(255, 255, 255, 0.82);
+  --ok: rgba(47, 191, 113, 0.6);
+  --bad: rgba(229, 72, 77, 0.6);
+
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+
+/* Agua: base celeste + ruido SVG que simula los reflejos de luz */
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #16b8ee;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.010 0.018' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 4 0 0 0 -1.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%2316b8ee'/%3E%3Crect width='100%25' height='100%25' filter='url(%23w)' opacity='.6'/%3E%3C/svg%3E");
+  background-size: 700px 700px;
+  animation: drift 90s linear infinite;
+}
+
+button { font: inherit; cursor: pointer; }
+
+/* ---------- Layout ---------- */
+.app {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 2rem 1rem;
+}
+
+.screen {
+  width: 100%;
+  max-width: 58rem;
+  animation: fade-in 0.35s ease both;
+}
+
+.panel {
+  background: var(--card);
+  border: 2px solid var(--frame);
+  border-radius: 4px;
+  padding: 1.5rem;
+  box-shadow: 0 8px 24px rgba(0, 60, 100, 0.35);
+  backdrop-filter: blur(3px);
+}
+
+.centered { text-align: center; padding: 2.5rem 1.5rem; }
+.big-emoji { font-size: 3rem; }
+.title { margin: 0 0 0.25rem; font-size: 1.75rem; }
+.subtitle { margin: 0 0 1.25rem; color: var(--muted); }
+.actions { margin-top: 1.5rem; }
+
+.callout {
+  padding: 0.7rem 1rem;
+  background: rgba(255, 255, 255, 0.75);
+  border-left: 4px solid var(--frame);
+  margin: 0.75rem 0 1.25rem;
+  text-align: left;
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  background: rgba(255, 255, 255, 0.88);
+  color: #000;
+  border: 2px solid var(--frame);
+  border-radius: 2px;
+  padding: 0.5rem 1.2rem;
+  font-weight: 700;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn:hover:not(:disabled) { background: #fff; transform: translateY(-1px); }
+.btn:disabled { background: rgba(255, 255, 255, 0.4); color: #4a6a7d; border-color: #5d8fb0; cursor: not-allowed; }
+.btn--ghost { background: rgba(255, 255, 255, 0.55); }
+.btn--small { padding: 0.2rem 0.6rem; font-size: 0.85rem; }
+
+/* ---------- Tablero con ejes ---------- */
+.board-frame {
+  display: grid;
+  grid-template-columns: var(--label) auto;
+  grid-template-rows: var(--label) auto;
+  width: max-content;
+}
+
+.board-cols {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  padding-left: 2px;
+}
+
+.board-rows {
+  grid-row: 2;
+  grid-column: 1;
+  display: grid;
+  grid-template-rows: repeat(var(--n), var(--cell));
+  padding-top: 2px;
+}
+
+.axis {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: #000;
+}
+
+.board {
+  grid-row: 2;
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  border-top: 2px solid var(--line);
+  border-left: 2px solid var(--line);
+  width: max-content;
+}
+
+.cell {
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-right: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  transition: background 0.12s;
+}
+.cell:disabled { cursor: default; }
+
+.board--interactive .cell:not(:disabled) { cursor: crosshair; }
+.board--interactive .cell--water:not(:disabled):hover { background: rgba(255, 255, 255, 0.32); }
+
+/* La vista previa de colocación gana sobre cualquier otro estado */
+.cell--preview-ok { background: var(--ok) !important; }
+.cell--preview-bad { background: var(--bad) !important; }
+
+/* ---------- Barcos (casco gris visto desde arriba) ---------- */
+.cell--ship::before,
+.cell--hit::before,
+.hull::before {
+  content: '';
+  position: absolute;
+  inset: 0 -2px -2px 0; /* tapa la línea de la cuadrícula para que el barco se vea continuo */
+  background: linear-gradient(180deg, #b4bec9 0%, #7b8692 30%, #555e69 70%, #3f464f 100%);
+  clip-path: inset(8% round 5px);
+}
+.hull--v::before { background: linear-gradient(90deg, #b4bec9 0%, #7b8692 30%, #555e69 70%, #3f464f 100%); }
+
+.hull--h.hull--start::before { clip-path: inset(14% 0 14% 8% round 8px 0 0 8px); }
+.hull--h.hull--mid::before   { clip-path: inset(14% 0); }
+.hull--h.hull--end::before   { clip-path: polygon(0 14%, 58% 14%, 100% 50%, 58% 86%, 0 86%); }
+.hull--v.hull--start::before { clip-path: inset(8% 14% 0 14% round 8px 8px 0 0); }
+.hull--v.hull--mid::before   { clip-path: inset(0 14%); }
+.hull--v.hull--end::before   { clip-path: polygon(14% 0, 86% 0, 86% 58%, 50% 100%, 14% 58%); }
+
+/* ---------- Acierto: explosión / Fallo: gota ---------- */
+.cell--hit::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  background: radial-gradient(circle, #fff6b0 0 16%, #ffc233 36%, #f0771a 62%, #b83a0a 85%, #6d1f05 100%);
+  clip-path: polygon(100% 50%, 81.4% 63%, 85.4% 85.4%, 63% 81.4%, 50% 100%, 37% 81.4%, 14.6% 85.4%, 18.6% 63%, 0% 50%, 18.6% 37%, 14.6% 14.6%, 37% 18.6%, 50% 0%, 63% 18.6%, 85.4% 14.6%, 81.4% 37%);
+  animation: pop 0.35s ease;
+}
+
+.cell--miss::after {
+  content: '';
+  position: absolute;
+  inset: 19%;
+  border-radius: 55% 45% 50% 50% / 60% 55% 45% 40%;
+  background: radial-gradient(circle at 35% 30%, #d6f1ff 0 10%, #3b9be0 35%, #0d4a8c 100%);
+  box-shadow: 0 0 6px rgba(0, 40, 90, 0.6);
+  animation: ripple 0.45s ease;
+}
+
+/* ---------- Pantalla de batalla ---------- */
+.boards { display: flex; justify-content: center; flex-wrap: wrap; gap: 4rem; }
+.side__name { margin: 0 0 0.4rem; padding-left: var(--label); text-align: center; font-size: 1.2rem; font-weight: 700; color: #000; }
+.side__name small { font-weight: 400; }
+
+.tray { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.9rem; padding-left: var(--label); }
+.tray__ship { display: inline-flex; gap: 2px; }
+.tray__part { width: 1.1rem; height: 1.1rem; border-radius: 2px; background: linear-gradient(180deg, #b4bec9, #4b535d); }
+.tray__part:first-child { border-radius: 50% 2px 2px 50%; }
+.tray__part--bow { clip-path: polygon(0 0, 60% 0, 100% 50%, 60% 100%, 0 100%); }
+.tray__ship--sunk { opacity: 0.3; filter: grayscale(1); }
+
+.statusbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.78);
+  border: 2px solid var(--frame);
+}
+.status-msg { margin: 0.15rem 0 0; }
+.status-msg--hit { color: #b3261e; font-weight: 600; }
+.status-msg--miss { color: #0a5c99; font-weight: 600; }
+
+/* ---------- Colocación de flota ---------- */
+.placement { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: flex-start; }
+.fleet { display: flex; flex-direction: column; gap: 0.5rem; margin: 1rem 0; }
+.fleet__row { display: flex; align-items: center; gap: 0.75rem; }
+
+.fleet-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 14rem;
+  background: rgba(255, 255, 255, 0.6);
+  color: #000;
+  border: 2px solid var(--frame);
+  padding: 0.45rem 0.8rem;
+}
+.fleet-btn--selected { background: #fff; border-color: #000; }
+.fleet-btn:disabled { opacity: 0.55; cursor: default; }
+.placed-tag { color: #0a7a3d; font-size: 0.9rem; font-weight: 600; }
+
+/* ---------- Animaciones ---------- */
+.gameover__title { animation: pulse 1.6s ease-in-out infinite; }
+
+@keyframes drift { from { background-position: 0 0; } to { background-position: 700px 350px; } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes ripple { 0% { transform: scale(0.6); opacity: 0.2; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

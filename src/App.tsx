@@ -1,11 +1,13 @@
-import { useReducer } from 'react';
-import { createInitialGameState } from './game/board';
-import TurnScreen from './components/TurnScreen';
+import { useReducer, type ReactNode } from 'react';
 import Board from './components/Board';
+import GameOver from './components/GameOver';
 import GameStatus from './components/GameStatus';
+import ShipPlacement from './components/ShipPlacement';
+import TurnScreen from './components/TurnScreen';
+import { createInitialGameState } from './game/board';
 import { describeLastShot } from './game/messages';
 import { gameReducer, otherPlayer } from './game/reducer';
-import ShipPlacement from './components/ShipPlacement';
+import FleetTray from './components/FleetTray';
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, null, () =>
@@ -14,22 +16,13 @@ export default function App() {
 
   const activePlayer = state.players[state.activePlayer];
   const bothReady = state.players.every((p) => p.fleetConfirmed);
+  const newGame = () => dispatch({ type: 'NEW_GAME' });
 
-  if (state.phase === 'transition') {
-    return (
-      <TurnScreen
-        playerName={activePlayer.name}
-        subtitle={bothReady ? 'Es tu turno de disparar' : 'Coloca tu flota'}
-        message={describeLastShot(state.lastShot, state.players)}
-        onContinue={() => dispatch({ type: 'CONTINUE' })}
-      />
-    );
-  }
+  let screen: ReactNode = null;
 
   if (state.phase === 'placement') {
-    return (
+    screen = (
       <ShipPlacement
-        key={state.activePlayer}
         player={activePlayer}
         onPlace={(size, start, orientation) =>
           dispatch({ type: 'PLACE_SHIP', size, start, orientation })
@@ -38,39 +31,60 @@ export default function App() {
         onConfirm={() => dispatch({ type: 'CONFIRM_FLEET' })}
       />
     );
-  }
-
-  if (state.phase === 'playing') {
+  } else if (state.phase === 'transition') {
+    screen = (
+      <TurnScreen
+        playerName={activePlayer.name}
+        subtitle={bothReady ? 'Es tu turno de disparar' : 'Coloca tu flota'}
+        message={describeLastShot(state.lastShot, state.players)}
+        onContinue={() => dispatch({ type: 'CONTINUE' })}
+      />
+    );
+  } else if (state.phase === 'playing') {
     const enemy = state.players[otherPlayer(state.activePlayer)];
+    screen = (
+      <section className="arena">
+        <div className="boards">
+          <div className="side">
+            <h3 className="side__name">
+              {enemy.name} <small>(dispara aquí)</small>
+            </h3>
+            <Board
+              board={enemy.board}
+              hideShips
+              onCellClick={(target) => dispatch({ type: 'FIRE', target })}
+            />
+            <FleetTray ships={enemy.ships} />
+          </div>
 
-    return (
-      <div>
-        <GameStatus state={state} />
+          <div className="side">
+            <h3 className="side__name">{activePlayer.name}</h3>
+            <Board board={activePlayer.board} ships={activePlayer.ships} />
+            <FleetTray ships={activePlayer.ships} />
+          </div>
+        </div>
 
-        <h3>Tablero enemigo (dispara aquí)</h3>
-        <Board
-          board={enemy.board}
-          hideShips
-          onCellClick={(target) => dispatch({ type: 'FIRE', target })}
-        />
-
-        <h3>Tu tablero</h3>
-        <Board board={activePlayer.board} />
-
-        <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Nueva partida</button>
-      </div>
+        <div className="statusbar">
+          <GameStatus state={state} />
+          <button className="btn" onClick={newGame}>Nueva partida</button>
+        </div>
+      </section>
+    );
+  } else if (state.phase === 'gameOver' && state.winner !== null) {
+    screen = (
+      <GameOver
+        winnerName={state.players[state.winner].name}
+        message={describeLastShot(state.lastShot, state.players)}
+        onNewGame={newGame}
+      />
     );
   }
 
-  if (state.phase === 'gameOver' && state.winner !== null) {
-    return (
-      <div>
-        <h2>¡Ganó {state.players[state.winner].name}!</h2>
-        <p>{describeLastShot(state.lastShot, state.players)}</p>
-        <button onClick={() => dispatch({ type: 'NEW_GAME' })}>Nueva partida</button>
+  return (
+    <main className="app">
+      <div className="screen" key={`${state.phase}-${state.activePlayer}`}>
+        {screen}
       </div>
-    );
-  }
-
-  return null;
+    </main>
+  );
 }
