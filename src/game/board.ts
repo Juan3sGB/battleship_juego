@@ -17,10 +17,12 @@ export function createPlayer(name: string): Player {
   };
 }
 
-export function createInitialGameState(): GameState {
+export function createInitialGameState(
+  names: [string, string] = ['Jugador 1', 'Jugador 2']
+): GameState {
   return {
-    phase: 'placement',
-    players: [createPlayer('Jugador 1'), createPlayer('Jugador 2')],
+    phase: 'setup',
+    players: [createPlayer(names[0]), createPlayer(names[1])],
     activePlayer: 0,
     winner: null,
     lastShot: null,

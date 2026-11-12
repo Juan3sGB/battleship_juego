@@ -237,3 +237,14 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Pantalla de nombres ---------- */
+.setup { max-width: 28rem; margin: 0 auto; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; margin-bottom: 1rem; font-weight: 600; }
+.field input { font: inherit; font-weight: 400; padding: 0.5rem 0.7rem; border: 2px solid var(--frame); background: #fff; color: #000; }
+.field__error { color: #b3261e; font-weight: 600; margin: 0 0 1rem; }
+
+/* ---------- Bandejas de flota en la batalla ---------- */
+.fleets { display: flex; justify-content: center; flex-wrap: wrap; gap: 3rem; margin-top: 1rem; }
+.fleets__label { font-weight: 700; color: #000; }
+.fleets .tray { padding-left: 0; margin-top: 0.4rem; }

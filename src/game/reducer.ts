@@ -3,12 +3,17 @@ import type { Coordinate, GameState, LastShot, Orientation, Player, PlayerIndex 
 import { createInitialGameState } from './board';
 
 export type GameAction =
+  | { type: 'START_GAME'; names: [string, string] }
   | { type: 'PLACE_SHIP'; size: number; start: Coordinate; orientation: Orientation }
   | { type: 'REMOVE_SHIP'; size: number }
   | { type: 'CONFIRM_FLEET' }
   | { type: 'FIRE'; target: Coordinate }
   | { type: 'CONTINUE' }
   | { type: 'NEW_GAME' };
+
+// Recorta espacios y limita el largo; si queda vacío usa el nombre por defecto
+const cleanName = (value: string, fallback: string) =>
+  value.trim().slice(0, 20) || fallback;
 
 export function otherPlayer(index: PlayerIndex): PlayerIndex {
   return index === 0 ? 1 : 0;
@@ -30,6 +35,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return updateActivePlayer(state, (p) =>
         placeShip(p, action.size, action.start, action.orientation)
       );
+    }
+
+    case 'START_GAME': {
+      if (state.phase !== 'setup') return state;
+
+      const name1 = cleanName(action.names[0], 'Jugador 1');
+      const name2 = cleanName(action.names[1], 'Jugador 2');
+
+      // Nombres iguales confundirían los mensajes ("Ana disparó...")
+      if (name1.toLowerCase() === name2.toLowerCase()) return state;
+
+      const players = [
+        { ...state.players[0], name: name1 },
+        { ...state.players[1], name: name2 },
+      ] as [Player, Player];
+
+      return { ...state, players, phase: 'placement' };
     }
 
     case 'REMOVE_SHIP': {
@@ -99,9 +121,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'NEW_GAME':
-      return createInitialGameState();
-
-    default:
-      return state;
+      // Vuelve a la pantalla de nombres con los nombres anteriores ya escritos
+      return createInitialGameState([
+        state.players[0].name,
+        state.players[1].name,
+      ]);
   }
 }

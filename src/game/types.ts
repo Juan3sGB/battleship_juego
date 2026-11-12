@@ -27,6 +27,7 @@ export interface Player {
 }
 
 export type GamePhase =
+  | 'setup'         // se escriben los nombres
   | 'placement'     // cada jugador coloca sus barcos
   | 'transition'    // pantalla de privacidad entre turnos
   | 'playing'       // se está disparando

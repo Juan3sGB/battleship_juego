@@ -8,6 +8,7 @@ import { createInitialGameState } from './game/board';
 import { describeLastShot } from './game/messages';
 import { gameReducer, otherPlayer } from './game/reducer';
 import FleetTray from './components/FleetTray';
+import SetupScreen from './components/SetupScreen';
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, null, () =>
@@ -20,7 +21,14 @@ export default function App() {
 
   let screen: ReactNode = null;
 
-  if (state.phase === 'placement') {
+  if (state.phase === 'setup') {
+    screen = (
+      <SetupScreen
+        initialNames={[state.players[0].name, state.players[1].name]}
+        onStart={(names) => dispatch({ type: 'START_GAME', names })}
+      />
+    );
+  } else if (state.phase === 'placement') {
     screen = (
       <ShipPlacement
         player={activePlayer}
@@ -54,12 +62,16 @@ export default function App() {
               hideShips
               onCellClick={(target) => dispatch({ type: 'FIRE', target })}
             />
+          </div>
+        </div>
+
+        <div className="fleets">
+          <div>
+            <span className="fleets__label">Flota de {enemy.name}</span>
             <FleetTray ships={enemy.ships} />
           </div>
-
-          <div className="side">
-            <h3 className="side__name">{activePlayer.name}</h3>
-            <Board board={activePlayer.board} ships={activePlayer.ships} />
+          <div>
+            <span className="fleets__label">Tu flota ({activePlayer.name})</span>
             <FleetTray ships={activePlayer.ships} />
           </div>
         </div>
